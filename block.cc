@@ -1,0 +1,125 @@
+#include <memory>
+#include <vector>
+#include <string>
+#include <utility>
+
+#include "board.h"
+#include "block.h"
+#include "cell.h"
+#include "errors.h"
+
+
+Block::Block(Board &b) : board{b}, onBoard{false} {}
+
+Block::~Block() {
+	for (std::shared_ptr<Cell> curr : cells) {
+		curr->removeFromBlock();
+	}
+}
+
+void Block::addToBoard() {
+	if (canShift(0,0)) {
+		for (std::shared_ptr<Cell> curr : cells) {
+			board.setCell(curr->getX(), curr->getY(), curr);
+		}
+		onBoard = true;
+	} else {
+		throw NoAddSpace();
+	}
+}
+
+void Block::removeFromBoard() {
+	for (std::shared_ptr<Cell> curr : cells) {
+		board.removeCellAt(curr->getX(), curr->getY());
+	}
+	onBoard = false;
+}
+
+void Block::verifyOnBoard() {
+	if (!onBoard) {
+		throw Uninitialized();
+	}
+}
+
+bool Block::canShift(int xShift, int yShift) {
+	for (std::shared_ptr<Cell> curr : cells) {
+			if (!curr->canMove(curr->getX() + xShift, curr->getY() + yShift)) {
+				return false;
+		}
+	}
+	return true;
+}
+
+void Block::shiftCoords(int xShift, int yShift) {
+	for (std::shared_ptr<Cell> curr : cells) {
+			curr->move(curr->getX() + xShift, curr->getY() + yShift);
+	}
+}
+
+bool Block::shift(char dirn) {
+	verifyOnBoard();
+
+	int xShift = 0;
+	int yShift = 0;
+	if (dirn == 'l') {
+		xShift = -1;
+	} else if (dirn == 'r') {
+		xShift = 1;
+	} else if (dirn == 'd') {
+		yShift = 1;
+	} else {
+		throw InvalidCommand();
+	}
+
+	if (canShift(xShift, yShift)) {
+		removeFromBoard();
+		shiftCoords(xShift, yShift);
+		addToBoard();
+		return true;
+	}
+	return false;
+}
+
+void Block::drop() {
+	verifyOnBoard();
+	bool success = true;
+	while (success) {
+		success = shift('d');
+	}
+}
+
+std::string Block::toString() {
+	if (cells.empty()) {
+		throw NoCells();
+	}
+
+	int minX = (cells[0])->getX();
+	int maxX = (cells[0])->getX();
+	int minY = (cells[0])->getY();
+	int maxY = (cells[0])->getY();
+
+	for (std::shared_ptr<Cell> curr : cells) {
+		minX = curr->getX() < minX ? curr->getX() : minX;
+		maxX = curr->getX() > minX ? curr->getX() : maxX;
+		minY = curr->getY() < minY ? curr->getY() : minY;
+		maxY = curr->getY() > minY ? curr->getY() : maxY;
+	}
+
+	int width = maxX - minX + 1;
+	int height = maxY - minY + 1;
+
+	std::string blockString = "";
+
+	for (int i = 0; i < height; ++i) {
+		for (int j = 0; j < width; ++j) {
+			blockString += " ";
+		}
+		blockString += "\n";
+	}
+
+	for (std::shared_ptr<Cell> curr : cells) {
+		blockString[(curr->getY() - minY) * (width + 1) + (curr->getX() - minX)] = curr->getType();
+	}
+
+	return blockString;
+}
