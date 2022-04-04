@@ -47,11 +47,7 @@ void TextDisplay::printSubjRow(int subjNum, int row) {
 		printBorder();
 	} else {
 		for (int i = 0; i < subject->getWidth(); ++i) {
-			if (subject->cellAt(i, row)) {
-				std::cout << subject->cellAt(i, row)->getType();
-			} else {
-				std::cout << " ";
-			}
+			std::cout << subject->cellAtToString(i, row);
 		}
 	}
 }

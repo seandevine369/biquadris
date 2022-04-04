@@ -25,4 +25,6 @@ class InvalidRange{};
 
 class NegativeSeed{};
 
+class SwitchPlayer{};
+
 #endif

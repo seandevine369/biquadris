@@ -19,6 +19,8 @@ class Board : public Subject {
 	const int OVERFLOW_ROWS;
 	bool isInitialized;
 	bool isRandom;
+	bool isBlind;
+	bool isHeavy;
 	int level;
 	int score;
 	int highScore;
@@ -39,6 +41,8 @@ class Board : public Subject {
 	std::shared_ptr<Block> nextBlockL1();
 	std::shared_ptr<Block> nextBlockL2();
 	std::shared_ptr<Block> nextBlock();
+	bool inBlindRange(int x, int y);
+	void clearEffects();
 
 	public:
 	Board(int width, int height, int overflowRows, int level, std::string scriptFile);
@@ -52,6 +56,7 @@ class Board : public Subject {
 	int getOverflowRows();
 	std::shared_ptr<Block> getNext();
 	std::shared_ptr<Cell> cellAt(int x, int y);
+	char cellAtToString(int x, int y); 
 
 	void setSeed(int seed);
 	int getRandom(int start, int end);
@@ -61,7 +66,7 @@ class Board : public Subject {
 
 	void left();
 	void right();
-	void down();
+	bool down();
 	void drop();
 	void clockwise();
 	void counterclockwise();
@@ -69,6 +74,8 @@ class Board : public Subject {
 	void levelup();
 	void leveldown();
 	void restart();
+	void makeBlind();
+	void makeHeavy();
 	
 	friend void Block::addToBoard();
 	friend void Block::removeFromBoard();

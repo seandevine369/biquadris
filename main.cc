@@ -49,8 +49,6 @@ bool executeCommand(std::string cmd, vector<string> args, std::shared_ptr<Board>
 	} else if (cmd == "sequence") {
 		if (args.size() == 0) throw InvalidCommand();
 
-		cout << "here" << std::endl;
-
 		CommandDB cmdDB = CommandDB();
 		ifstream cmdStream(args[0]);
 		string curr = "";
@@ -127,6 +125,10 @@ int main() {
 				std::cout << "GAME OVER: PLAYER 1 WINS!!!" << endl;
 			}
 			break;
-		} catch (InvalidCommand) {}
+		} catch (InvalidCommand) {
+		} catch (SwitchPlayer) {
+			currPlayer->notifyObservers();
+			swap(currPlayer, nextPlayer);
+		}
 	}
 }

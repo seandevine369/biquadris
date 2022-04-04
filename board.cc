@@ -18,8 +18,8 @@
 #include "errors.h"
 
 Board::Board(int width, int height, int overflowRows, int level, std::string scriptFile) : 
-	WIDTH{width}, HEIGHT{height}, OVERFLOW_ROWS{overflowRows}, isInitialized{false}, isRandom{false}, 
-	level{level}, score{0}, highScore{0}, opp{nullptr}, falling{nullptr}, next{nullptr} {
+	WIDTH{width}, HEIGHT{height}, OVERFLOW_ROWS{overflowRows}, isInitialized{false}, isRandom{false}, isBlind{false},
+	isHeavy{false}, level{level}, score{0}, highScore{0}, opp{nullptr}, falling{nullptr}, next{nullptr} {
 	scriptStream.open(scriptFile);
 
 	for (int row = 0; row < height; ++row) {
@@ -42,14 +42,26 @@ void Board::init(std::shared_ptr<Board> b) {
 
 void Board::left() {
 	falling->shift('l');
+	if (isHeavy) {
+		if (!down() || !down()) {
+			drop();
+			throw SwitchPlayer();
+		} 
+	}
 }
 
 void Board::right() {
 	falling->shift('r');
+	if (isHeavy) {
+		if (!down() || !down()) {
+			drop();
+			throw SwitchPlayer();
+		}
+	}
 }
 
-void Board::down() {
-	falling->shift('d');
+bool Board::down() {
+	return falling->shift('d');
 }
 
 void Board::drop() {
@@ -58,6 +70,7 @@ void Board::drop() {
 	falling = next;
 	falling->addToBoard();
 	next = nextBlock();
+	clearEffects();
 }
 
 void Board::clockwise() {
@@ -277,11 +290,57 @@ void Board::removeCellAt(int x, int y) {
 	cells[y][x] = nullptr;
 }
 
+bool Board::inBlindRange(int x, int y) {
+	const int blindEdgeLength = 2;
+	return x >= blindEdgeLength && x < getWidth() - blindEdgeLength && y >= getOverflowRows() + blindEdgeLength && y < getHeight() - blindEdgeLength - 1;
+}
+
+char Board::cellAtToString(int x, int y) {
+	if (!inRange(x,y)) throw CoordinatesOutOfBounds();
+	
+	if (isBlind && inBlindRange(x,y)) {
+		return '?';
+	} else if (cells[y][x]) {
+		return cells[y][x]->getType();
+	} else {
+		return ' ';
+	}
+}
+
+void Board::clearEffects() {
+	isBlind = false;
+	isHeavy = false;
+}
+
+void Board::makeBlind() {
+	isBlind = true;
+}
+
+void Board::makeHeavy() {
+	isHeavy = true;
+}
+
 void Board::promptSpecialAction() {
-	std::cout << "ACTIVATE ONE OF THE FOLLOWING SPECIAL ACTIONS: blind, heavy, force" << std::endl;
+	std::cout << "ACTIVATE ONE OF THE FOLLOWING SPECIAL ACTIONS: blind, heavy, force [IJLTSZO]" << std::endl;
 	std::string input = "";
-	std::cin >> input;
-	std::cout << input;
+	if (!(std::cin >> input)) {
+		return;
+	}
+	if (input == "blind") {
+		opp->makeBlind();
+	} else if (input == "heavy") {
+		opp->makeHeavy();
+	} else if (input == "force") {
+		char c;
+		std::cin >> c;
+		try {
+			opp->changeFalling(c);
+		} catch (InvalidCommand) {
+			promptSpecialAction();
+		}
+	} else {
+		promptSpecialAction();
+	}
 }
 
 void Board::checkClears() {
