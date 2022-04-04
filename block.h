@@ -20,6 +20,7 @@ class Block {
 
 	protected:
 	bool onBoard;
+	bool isHeavy;
 	Board &board;
 	std::vector<std::shared_ptr<Cell>> cells;
 
@@ -34,6 +35,7 @@ class Block {
 	public:
 	Block(Board &b);
 	virtual ~Block();
+	void makeHeavy();
 	void addToBoard();
 	void removeFromBoard();
 	bool shift(char dirn);

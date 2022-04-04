@@ -24,6 +24,7 @@ class Board : public Subject {
 	int level;
 	int score;
 	int highScore;
+	int dryStreak;
 	std::shared_ptr<Board> opp;
 	std::shared_ptr<Block> falling;
 	std::shared_ptr<Block> next;
@@ -40,6 +41,8 @@ class Board : public Subject {
 	std::shared_ptr<Block> nextBlockL0();
 	std::shared_ptr<Block> nextBlockL1();
 	std::shared_ptr<Block> nextBlockL2();
+	std::shared_ptr<Block> nextBlockL3();
+	std::shared_ptr<Block> nextBlockL4();
 	std::shared_ptr<Block> nextBlock();
 	bool inBlindRange(int x, int y);
 	void clearEffects();

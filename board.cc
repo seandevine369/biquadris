@@ -15,11 +15,12 @@
 #include "oBlock.h"
 #include "sBlock.h"
 #include "zBlock.h"
+#include "starBlock.h"
 #include "errors.h"
 
 Board::Board(int width, int height, int overflowRows, int level, std::string scriptFile) : 
 	WIDTH{width}, HEIGHT{height}, OVERFLOW_ROWS{overflowRows}, isInitialized{false}, isRandom{false}, isBlind{false},
-	isHeavy{false}, level{level}, score{0}, highScore{0}, opp{nullptr}, falling{nullptr}, next{nullptr} {
+	isHeavy{false}, level{level}, score{0}, highScore{0}, dryStreak{0}, opp{nullptr}, falling{nullptr}, next{nullptr} {
 	scriptStream.open(scriptFile);
 
 	for (int row = 0; row < height; ++row) {
@@ -101,6 +102,9 @@ void Board::changeFalling(char type) {
 		falling->addToBoard();
 		throw InvalidCommand();
 	}
+	if (level >= 3) {
+		falling->makeHeavy();
+	}
 	falling->addToBoard();
 }
 
@@ -124,6 +128,7 @@ void Board::leveldown() {
 
 void Board::restart() {
 	score = 0;
+	dryStreak = 0;
 	for (int row = 0; row < getHeight(); ++row) {
 		for (int col = 0; col < getWidth(); ++col) {
 			removeCellAt(col, row);
@@ -223,6 +228,39 @@ std::shared_ptr<Block> Board::nextBlockL2() {
 	return b;
 }
 
+std::shared_ptr<Block> Board::nextBlockL3() {
+	int randomNum = getRandom(1, 9);
+	std::shared_ptr<Block> b = nullptr;
+	if (randomNum == 1) {
+		b = std::make_shared<IBlock>(*this);
+	} else if (randomNum == 2) {
+		b = std::make_shared<JBlock>(*this);
+	} else if (randomNum == 3) {
+		b = std::make_shared<LBlock>(*this);
+	} else if (randomNum == 4) {
+		b = std::make_shared<OBlock>(*this);
+	} else if (randomNum == 5) {
+		b = std::make_shared<TBlock>(*this);
+	} else if (randomNum == 6 || randomNum == 7) {
+		b = std::make_shared<SBlock>(*this);
+	} else if (randomNum == 8 || randomNum == 9) {
+		b = std::make_shared<ZBlock>(*this);
+	} else {
+		throw InvalidGeneration();
+	}
+	b->makeHeavy();
+	return b;
+}
+
+std::shared_ptr<Block> Board::nextBlockL4() {
+	if (dryStreak % 5 == 0) {
+		std::shared_ptr<Block> b = std::make_shared<StarBlock>(*this);
+		b->addToBoard();
+		b->drop();
+	}
+	return nextBlockL3();
+}
+
 std::shared_ptr<Block> Board::nextBlock() {
 	if (level == 0) {
 		return nextBlockL0();
@@ -230,6 +268,12 @@ std::shared_ptr<Block> Board::nextBlock() {
 		return nextBlockL1();
 	} else if (level == 2) {
 		return nextBlockL2();
+	} else if (level == 3) {
+		return nextBlockL3();
+	} else if (level == 4) {
+		return nextBlockL4();
+	} else {
+		throw InvalidCommand();
 	}
 }
 
@@ -378,6 +422,11 @@ void Board::checkClears() {
 	if (numCleared != 0) {
 			score += (numCleared + level) * (numCleared + level);
 			highScore = score > highScore ? score : highScore;
+			dryStreak = 0;
+	} else {
+		if (level >= 3) {
+			++dryStreak;
+		}
 	}
 	if (numCleared >= 2) {
 		notifyObservers();

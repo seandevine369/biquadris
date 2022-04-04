@@ -1,7 +1,9 @@
 #include <string>
+#include <cstring>
 #include <vector>
 #include <iostream>
 #include <fstream>
+#include <sstream>
 #include <memory>
 
 #include "board.h"
@@ -17,6 +19,7 @@
 #include "oBlock.h"
 #include "sBlock.h"
 #include "zBlock.h"
+#include "starBlock.h"
 #include "errors.h"
 
 #include "command.h"
@@ -78,13 +81,45 @@ bool executeCommand(std::string cmd, vector<string> args, std::shared_ptr<Board>
 	return false;
 }
 
-int main() {
-	std::shared_ptr<Board> player1 = make_shared<Board>(11, 18, 3, 0, "biquadris_sequence1.txt");
-	std::shared_ptr<Board> player2 = make_shared<Board>(11, 18, 3, 0, "biquadris_sequence2.txt");
+int main(int argc, char *argv[]) {
+	bool noGraphic = false;
+	bool isSeed = false;
+	int seed = 0;
+	int level = 0;
+	string script1 = "biquadris_sequence1.txt";
+	string script2 = "biquadris_sequence2.txt";
+	for (int i = 1; i < argc; ++i) {
+		if (strcmp(argv[i], "-text") == 0) {
+			noGraphic = true;
+		} else if (strcmp(argv[i], "-seed") == 0) {
+			isSeed = true;
+			istringstream parseStream{argv[i + 1]};
+			parseStream >> seed;
+			++i;
+		} else if (strcmp(argv[i], "-scriptfile1") == 0) {
+			script1 = argv[i + 1];
+			++i;
+		} else if (strcmp(argv[i], "-scriptfile2") == 0) {
+			script2 = argv[i + 1];
+			++i;
+		} else if (strcmp(argv[i], "-startlevel") == 0) {
+			istringstream parseStream{argv[i + 1]};
+			parseStream >> level;
+			++i;
+		}
+	}
+	std::shared_ptr<Board> player1 = make_shared<Board>(11, 18, 3, level, script1);
+	std::shared_ptr<Board> player2 = make_shared<Board>(11, 18, 3, level, script2);
+	if (isSeed) {
+		player1->setSeed(seed);
+		player2->setSeed(seed);
+	}
 	player1->init(player2);
 	player2->init(player1);
 
 	TextDisplay td = TextDisplay(player1, player2, 6, 36);
+
+	if (!noGraphic) {} //TODO
 
 	player1->attach(&td);
 	player2->attach(&td);

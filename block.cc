@@ -11,12 +11,16 @@
 Block::Edges::Edges(int minX, int maxX, int minY, int maxY) :
  minX{minX}, maxX{maxX}, minY{minY}, maxY{maxY} {}
 
-Block::Block(Board &b) : onBoard{false}, board{b} {}
+Block::Block(Board &b) : onBoard{false}, isHeavy{false}, board{b} {}
 
 Block::~Block() {
 	for (std::shared_ptr<Cell> curr : cells) {
 		curr->removeFromBlock();
 	}
+}
+
+void Block::makeHeavy() {
+	isHeavy = true;
 }
 
 void Block::addToBoard() {
@@ -82,6 +86,7 @@ bool Block::shift(char dirn) {
 
 	int xShift = 0;
 	int yShift = 0;
+	bool success = false;
 	if (dirn == 'l') {
 		xShift = -1;
 	} else if (dirn == 'r') {
@@ -96,9 +101,12 @@ bool Block::shift(char dirn) {
 		removeFromBoard();
 		shiftCoords(xShift, yShift);
 		addToBoard();
-		return true;
+		success = true;
 	}
-	return false;
+	if (dirn != 'd' && isHeavy) {
+		shift('d');
+	}
+	return success;
 }
 
 bool Block::canRotate(bool cw) {
@@ -138,6 +146,9 @@ void Block::rotate(bool cw) {
 		removeFromBoard();
 		rotateCoords(cw);
 		addToBoard();
+	}
+	if (isHeavy) {
+		shift('d');
 	}
 }
 
