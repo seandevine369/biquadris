@@ -8,8 +8,10 @@
 #include "cell.h"
 #include "errors.h"
 
+Block::Edges::Edges(int minX, int maxX, int minY, int maxY) :
+ minX{minX}, maxX{maxX}, minY{minY}, maxY{maxY} {}
 
-Block::Block(Board &b) : board{b}, onBoard{false} {}
+Block::Block(Board &b) : onBoard{false}, board{b} {}
 
 Block::~Block() {
 	for (std::shared_ptr<Cell> curr : cells) {
@@ -39,6 +41,25 @@ void Block::verifyOnBoard() {
 	if (!onBoard) {
 		throw Uninitialized();
 	}
+}
+
+Block::Edges Block::getEdges() {
+	if (cells.empty()) {
+		throw NoCells();
+	}
+
+	int minX = (cells[0])->getX();
+	int maxX = (cells[0])->getX();
+	int minY = (cells[0])->getY();
+	int maxY = (cells[0])->getY();
+
+	for (std::shared_ptr<Cell> curr : cells) {
+		minX = curr->getX() < minX ? curr->getX() : minX;
+		maxX = curr->getX() > minX ? curr->getX() : maxX;
+		minY = curr->getY() < minY ? curr->getY() : minY;
+		maxY = curr->getY() > minY ? curr->getY() : maxY;
+	}
+	return Edges(minX, maxX, minY, maxY);
 }
 
 bool Block::canShift(int xShift, int yShift) {
@@ -80,6 +101,46 @@ bool Block::shift(char dirn) {
 	return false;
 }
 
+bool Block::canRotate(bool cw) {
+	Edges edges = getEdges();
+	int minX = edges.minX;
+	int maxX = edges.maxX;
+	int minY = edges.minY;
+	int maxY = edges.maxY;
+	for (std::shared_ptr<Cell> curr : cells) {
+		if (cw && !curr->canMove(maxY + minX - curr->getY(), maxY - maxX + curr->getX())) {
+			return false;
+		} else if (!curr->canMove(minX - minY + curr->getY(), maxY + minX - curr->getX())) {
+			return false;
+		}
+	}
+	return true;
+}
+
+void Block::rotateCoords(bool cw) {
+	Edges edges = getEdges();
+	int minX = edges.minX;
+	int maxX = edges.maxX;
+	int minY = edges.minY;
+	int maxY = edges.maxY;	
+	for (std::shared_ptr<Cell> curr : cells) {
+		if (cw) {
+			curr->move(maxY + minX - curr->getY(), maxY - maxX + curr->getX());
+		} else {
+			curr->move(minX - minY + curr->getY(), maxY + minX - curr->getX());
+		}
+	}
+}
+
+void Block::rotate(bool cw) {
+	verifyOnBoard();
+	if (canRotate(cw)) {
+		removeFromBoard();
+		rotateCoords(cw);
+		addToBoard();
+	}
+}
+
 void Block::drop() {
 	verifyOnBoard();
 	bool success = true;
@@ -89,21 +150,11 @@ void Block::drop() {
 }
 
 std::string Block::toString() {
-	if (cells.empty()) {
-		throw NoCells();
-	}
-
-	int minX = (cells[0])->getX();
-	int maxX = (cells[0])->getX();
-	int minY = (cells[0])->getY();
-	int maxY = (cells[0])->getY();
-
-	for (std::shared_ptr<Cell> curr : cells) {
-		minX = curr->getX() < minX ? curr->getX() : minX;
-		maxX = curr->getX() > minX ? curr->getX() : maxX;
-		minY = curr->getY() < minY ? curr->getY() : minY;
-		maxY = curr->getY() > minY ? curr->getY() : maxY;
-	}
+	Edges edges = getEdges();
+	int minX = edges.minX;
+	int maxX = edges.maxX;
+	int minY = edges.minY;
+	int maxY = edges.maxY;
 
 	int width = maxX - minX + 1;
 	int height = maxY - minY + 1;

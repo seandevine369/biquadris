@@ -15,4 +15,14 @@ class CoordinatesOutOfBounds{};
 
 class SpotTaken{};
 
+class BoardUninitialized{};
+
+class InsufficientOverflow{};
+
+class InvalidGeneration{};
+
+class InvalidRange{};
+
+class NegativeSeed{};
+
 #endif

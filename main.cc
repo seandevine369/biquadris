@@ -1,6 +1,7 @@
 #include <string>
 #include <vector>
 #include <iostream>
+#include <fstream>
 #include <memory>
 
 #include "board.h"
@@ -10,6 +11,12 @@
 #include "cell.h"
 #include "block.h"
 #include "iBlock.h"
+#include "jBlock.h"
+#include "lBlock.h"
+#include "tBlock.h"
+#include "oBlock.h"
+#include "sBlock.h"
+#include "zBlock.h"
 #include "errors.h"
 
 #include "command.h"
@@ -17,7 +24,7 @@
 
 using namespace std;
 
-bool executeCommand(std::string cmd, std::shared_ptr<Board> currPlayer) {
+bool executeCommand(std::string cmd, vector<string> args, std::shared_ptr<Board> currPlayer) {
 	if (cmd == "left") {
 		currPlayer->left();
 	} else if (cmd == "right") {
@@ -25,51 +32,61 @@ bool executeCommand(std::string cmd, std::shared_ptr<Board> currPlayer) {
 	} else if (cmd == "down") {
 		currPlayer->down();
 	} else if (cmd == "clockwise") {
-		//clockwise();
+		currPlayer->clockwise();
 	} else if (cmd == "counterclockwise") {
-		//counterclockwise();
+		currPlayer->counterclockwise();
 	} else if (cmd == "drop") {
 		currPlayer->drop();
-		
 		return true;
 	} else if (cmd == "levelup") {
-		//levelup();
+		currPlayer->levelup();
 	} else if (cmd == "leveldown") {
-		//leveldown();
+		currPlayer->leveldown();
 	} else if (cmd == "norandom") {
 		//norandom
 	} else if (cmd == "random") {
 		//random
 	} else if (cmd == "sequence") {
-		//sequence
-	} else if (cmd == "restart") {
-		//restart
+		if (args.size() == 0) throw InvalidCommand();
+
+		cout << "here" << std::endl;
+
+		CommandDB cmdDB = CommandDB();
+		ifstream cmdStream(args[0]);
+		string curr = "";
+
+		while (cmdStream >> curr) {
+			Command newCmd = cmdDB.getCommand(curr);
+			for (int i = 0; i < newCmd.getMultiplier(); ++i) {
+					executeCommand(newCmd.getCommand(), newCmd.getArgs(), currPlayer);
+			}
+		}
 	} else if (cmd == "I") {
-		//I
+		currPlayer->changeFalling('I');
 	} else if (cmd == "J") {
-		//J
+		currPlayer->changeFalling('J');
 	} else if (cmd == "L") {
-		//L
+		currPlayer->changeFalling('L');
 	} else if (cmd == "O") {
-		//O
+		currPlayer->changeFalling('O');
 	} else if (cmd == "S") {
-		//S
+		currPlayer->changeFalling('S');
 	} else if (cmd == "Z") {
-		//Z
+		currPlayer->changeFalling('Z');
 	} else if (cmd == "T") {
-		//T
+		currPlayer->changeFalling('T');
 	} else throw InvalidCommand();
 
 	return false;
 }
 
 int main() {
-	std::shared_ptr<Board> player1 = make_shared<Board>(11, 18, 1, 3);
-	std::shared_ptr<Board> player2 = make_shared<Board>(11, 18, 1, 3);
+	std::shared_ptr<Board> player1 = make_shared<Board>(11, 18, 3, 0, "biquadris_sequence1.txt");
+	std::shared_ptr<Board> player2 = make_shared<Board>(11, 18, 3, 0, "biquadris_sequence2.txt");
 	player1->init(player2);
 	player2->init(player1);
 
-	TextDisplay td = TextDisplay(player1, player2, 6, 38);
+	TextDisplay td = TextDisplay(player1, player2, 6, 36);
 
 	player1->attach(&td);
 	player2->attach(&td);
@@ -78,7 +95,6 @@ int main() {
 
 	CommandDB cmdDB = CommandDB();
 
-	int highScore = 0;
 	std::shared_ptr<Board> currPlayer = player1;
 	std::shared_ptr<Board> nextPlayer = player2;
 
@@ -87,11 +103,16 @@ int main() {
 	while (getline(cin, strCommand)) {
 		try {
 			Command cmd = cmdDB.getCommand(strCommand);
-			if (cmd.getCommand() == "restart" || cmd.getCommand() == "norandom" || cmd.getCommand() == "random") {
-				executeCommand(cmd.getCommand(), currPlayer);
+			if (cmd.getCommand() == "restart") {
+				player1->restart();
+				player2->restart();
+				currPlayer = player1;
+				nextPlayer = player2;
+			} else if (cmd.getCommand() == "norandom" || cmd.getCommand() == "random") {
+				executeCommand(cmd.getCommand(), cmd.getArgs(), currPlayer);
 			} else {
 				for (int i = 0; i < cmd.getMultiplier(); ++i) {
-					switchPlayers = executeCommand(cmd.getCommand(), currPlayer);
+					switchPlayers = executeCommand(cmd.getCommand(), cmd.getArgs(), currPlayer);
 				}
 			}
 			currPlayer->notifyObservers();
@@ -99,6 +120,13 @@ int main() {
 			if (switchPlayers) {
 				swap(currPlayer, nextPlayer);
 			}
+		} catch (NoAddSpace) {
+			if (currPlayer == player1) {
+				std::cout << "GAME OVER: PLAYER 2 WINS!!!" << endl;
+			} else {
+				std::cout << "GAME OVER: PLAYER 1 WINS!!!" << endl;
+			}
+			break;
 		} catch (InvalidCommand) {}
 	}
 }

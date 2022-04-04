@@ -2,17 +2,26 @@
 #include <vector>
 #include <iostream>
 #include <sstream>
-#include <map>
+#include <fstream>
+#include <cstdlib>
 
 #include "board.h"
 #include "cell.h"
 #include "block.h"
 #include "iBlock.h"
+#include "jBlock.h"
+#include "lBlock.h"
+#include "tBlock.h"
+#include "oBlock.h"
+#include "sBlock.h"
+#include "zBlock.h"
 #include "errors.h"
 
-Board::Board(int width, int height, int level, int overflowRows) : 
-	WIDTH{width}, HEIGHT{height}, level{level}, score{0}, overflowRows{overflowRows}, isInitialized{false},
-	falling{nullptr}, next{nullptr}, opp{nullptr} {
+Board::Board(int width, int height, int overflowRows, int level, std::string scriptFile) : 
+	WIDTH{width}, HEIGHT{height}, OVERFLOW_ROWS{overflowRows}, isInitialized{false}, isRandom{false}, 
+	level{level}, score{0}, highScore{0}, opp{nullptr}, falling{nullptr}, next{nullptr} {
+	scriptStream.open(scriptFile);
+
 	for (int row = 0; row < height; ++row) {
 		std::vector<std::shared_ptr<Cell>> currRow;
 		for (int col = 0; col < width; ++col) {
@@ -20,29 +29,10 @@ Board::Board(int width, int height, int level, int overflowRows) :
 		}
 		cells.push_back(currRow);
 	}
-	
-	commands["left"] = 0;
-	commands["right"] = 1;
-	commands["down"] = 2;
-	commands["clockwise"] = 3;
-	commands["counterclockwise"] = 4;
-	commands["drop"] = 5;
-	commands["levelup"] = 6;
-	commands["leveldown"] = 7;
-	commands["norandom"] = 8;
-	commands["random"] = 9;
-	commands["sequence"] = 10;
-	commands["restart"] = 11;
-	commands["I"] = 12;
-	commands["J"] = 13;
-	commands["L"] = 14;
-	commands["O"] = 15;
-	commands["S"] = 16;
-	commands["Z"] = 17;
-	commands["T"] = 18;
 }
 
 void Board::init(std::shared_ptr<Board> b) {
+	level = capLevel(level);
 	opp = b;
 	falling = nextBlock();
 	falling->addToBoard();
@@ -64,15 +54,170 @@ void Board::down() {
 
 void Board::drop() {
 	falling->drop();
+	checkClears();
 	falling = next;
 	falling->addToBoard();
 	next = nextBlock();
-	checkClears();
+}
+
+void Board::clockwise() {
+	falling->rotate(true);
+}
+
+void Board::counterclockwise() {
+	falling->rotate(false);
+}
+
+void Board::changeFalling(char type) {
+	falling->removeFromBoard();
+	if (type == 'I') {
+		falling = std::make_shared<IBlock>(*this);
+	} else if (type == 'J') {
+		falling = std::make_shared<JBlock>(*this);
+	} else if (type == 'L') {
+		falling = std::make_shared<LBlock>(*this);
+	} else if (type == 'O') {
+		falling = std::make_shared<OBlock>(*this);
+	} else if (type == 'S') {
+		falling = std::make_shared<SBlock>(*this);
+	} else if (type == 'Z') {
+		falling = std::make_shared<ZBlock>(*this);
+	} else if (type == 'T') {
+		falling = std::make_shared<TBlock>(*this);
+	} else {
+		falling->addToBoard();
+		throw InvalidCommand();
+	}
+	falling->addToBoard();
+}
+
+int Board::capLevel(int n) {
+	if (n > 4) {
+		n = 4;
+	}
+	if (n < 0) {
+		n = 0;
+	}
+	return n;
+}
+
+void Board::levelup() {
+	level = capLevel(level + 1);
+}
+
+void Board::leveldown() {
+	level = capLevel(level - 1);
+}
+
+void Board::restart() {
+	score = 0;
+	for (int row = 0; row < getHeight(); ++row) {
+		for (int col = 0; col < getWidth(); ++col) {
+			removeCellAt(col, row);
+		}
+	}
+	falling = nextBlock();
+	falling->addToBoard();
+	next = nextBlock();
+}
+
+void Board::setSeed(int seed) {
+	if (seed < 0) {
+		throw NegativeSeed();
+	}
+	srand(seed);
+}
+
+int Board::getRandom(int start, int end) {
+	if (start > end) {
+		throw InvalidRange();
+	}
+	return rand() % (end - start + 1) + start;
+}
+
+std::shared_ptr<Block> Board::nextBlockL0() {
+	std::string s;
+	if (!(scriptStream >> s)) {
+		scriptStream.clear();
+		scriptStream.seekg(0);
+		scriptStream >> s;
+	}
+
+	std::shared_ptr<Block> b = nullptr;
+	if (s == "I") {
+		b = std::make_shared<IBlock>(*this);
+	} else if (s == "J") {
+		b = std::make_shared<JBlock>(*this);
+	} else if (s == "L") {
+		b = std::make_shared<LBlock>(*this);
+	} else if (s == "O") {
+		b = std::make_shared<OBlock>(*this);
+	} else if (s == "T") {
+		b = std::make_shared<TBlock>(*this);
+	} else if (s == "S") {
+		b = std::make_shared<SBlock>(*this);
+	} else if (s == "Z") {
+		b = std::make_shared<ZBlock>(*this);
+	} else {
+		throw InvalidGeneration();
+	}
+	return b;
+}
+
+std::shared_ptr<Block> Board::nextBlockL1() {
+	int randomNum = getRandom(1, 12);
+	std::shared_ptr<Block> b = nullptr;
+	if (randomNum == 1 || randomNum == 2) {
+		b = std::make_shared<IBlock>(*this);
+	} else if (randomNum == 3 || randomNum == 4) {
+		b = std::make_shared<JBlock>(*this);
+	} else if (randomNum == 5 || randomNum == 6) {
+		b = std::make_shared<LBlock>(*this);
+	} else if (randomNum == 7 || randomNum == 8) {
+		b = std::make_shared<OBlock>(*this);
+	} else if (randomNum == 9 || randomNum == 10) {
+		b = std::make_shared<TBlock>(*this);
+	} else if (randomNum == 11) {
+		b = std::make_shared<SBlock>(*this);
+	} else if (randomNum == 12) {
+		b = std::make_shared<ZBlock>(*this);
+	} else {
+		throw InvalidGeneration();
+	}
+	return b;
+}
+
+std::shared_ptr<Block> Board::nextBlockL2() {
+	int randomNum = getRandom(1, 7);
+	std::shared_ptr<Block> b = nullptr;
+	if (randomNum == 1) {
+		b = std::make_shared<IBlock>(*this);
+	} else if (randomNum == 2) {
+		b = std::make_shared<JBlock>(*this);
+	} else if (randomNum == 3) {
+		b = std::make_shared<LBlock>(*this);
+	} else if (randomNum == 4) {
+		b = std::make_shared<OBlock>(*this);
+	} else if (randomNum == 5) {
+		b = std::make_shared<TBlock>(*this);
+	} else if (randomNum == 6) {
+		b = std::make_shared<SBlock>(*this);
+	} else if (randomNum == 7) {
+		b = std::make_shared<ZBlock>(*this);
+	} else {
+		throw InvalidGeneration();
+	}
+	return b;
 }
 
 std::shared_ptr<Block> Board::nextBlock() {
-	std::shared_ptr<Block> b = std::make_shared<IBlock>(*this);
-	return b;
+	if (level == 0) {
+		return nextBlockL0();
+	} else if (level == 1) {
+		return nextBlockL1();
+	} else if (level == 2) {
+		return nextBlockL2();
+	}
 }
 
 int Board::getWidth() {
@@ -91,12 +236,16 @@ int Board::getScore() {
 	return score;
 }
 
+int Board::getHighScore() {
+	return highScore;
+}
+
 std::shared_ptr<Block> Board::getNext() {
 	return next;
 }
 
 int Board::getOverflowRows() {
-	return overflowRows;
+	return OVERFLOW_ROWS;
 }
 
 bool Board::inRange(int x, int y) {
@@ -118,27 +267,47 @@ void Board::setCell(int x, int y, std::shared_ptr<Cell> c) {
 	cells[y][x] = c;
 }
 
+void Board::replaceCell(int x, int y, std::shared_ptr<Cell> c) {
+	if (!inRange(x,y)) throw CoordinatesOutOfBounds();
+	cells[y][x] = c;
+}
+
 void Board::removeCellAt(int x, int y) {
 	if (!inRange(x,y)) throw CoordinatesOutOfBounds();
 	cells[y][x] = nullptr;
 }
 
+void Board::promptSpecialAction() {
+	std::cout << "ACTIVATE ONE OF THE FOLLOWING SPECIAL ACTIONS: blind, heavy, force" << std::endl;
+	std::string input = "";
+	std::cin >> input;
+	std::cout << input;
+}
+
 void Board::checkClears() {
 	bool canClear = true;
 	int numCleared = 0;
+	int clearRow = -1;
 	while (true) {
-		for (int col = 0; col < getWidth(); ++col) {
-			if (!cellAt(col, getHeight() - 1)) {
-				canClear = false;
+		for (int row = getHeight() - 1; row >= 0; --row) {
+			canClear = true;
+			clearRow = row;
+			for (int col = 0; col < getWidth(); ++col) {
+				if (!cellAt(col, row)) {
+					canClear = false;
+					break;
+				}
+			}
+			if (canClear) {
 				break;
 			}
 		}
 
 		if (canClear) {
-			for (int row = getHeight() - 2; row >= 0; --row) {
+			for (int row = clearRow - 1; row >= 0; --row) {
 				for (int col = 0; col < getWidth(); ++col) {
 					if (!cellAt(col, row) || !cellAt(col, row)->isInBlock()) {
-						setCell(col, row + 1, cellAt(col, row));
+						replaceCell(col, row + 1, cellAt(col, row));
 					}
 				}
 			}
@@ -149,5 +318,10 @@ void Board::checkClears() {
 	}
 	if (numCleared != 0) {
 			score += (numCleared + level) * (numCleared + level);
+			highScore = score > highScore ? score : highScore;
+	}
+	if (numCleared >= 2) {
+		notifyObservers();
+		promptSpecialAction();
 	}
 }

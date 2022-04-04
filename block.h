@@ -10,14 +10,26 @@ class Block;
 class Cell;
 
 class Block {
+	struct Edges {
+		int minX;
+		int maxX;
+		int minY;
+		int maxY;
+		Edges(int minX, int maxX, int minY, int maxY);
+	};
+
 	protected:
 	bool onBoard;
 	Board &board;
 	std::vector<std::shared_ptr<Cell>> cells;
 
 	void verifyOnBoard();
+	Edges getEdges();
 	bool canShift(int xShift, int yShift);
 	void shiftCoords(int xShift, int yShift);
+	bool canRotate(bool cw);
+	void rotateCoords(bool cw);
+
 
 	public:
 	Block(Board &b);
@@ -25,6 +37,7 @@ class Block {
 	void addToBoard();
 	void removeFromBoard();
 	bool shift(char dirn);
+	void rotate(bool cw);
 	void drop();
 	std::string toString();
 };

@@ -65,6 +65,8 @@ void TextDisplay::printSpace() {
 void TextDisplay::notify() {
 	printSpace();
 
+	std::cout << "HIGH SCORE: " << std::max(subject1->getHighScore(), subject2->getHighScore()) << std::endl;
+
 	std::string level = "Level:";
 	size_t zero = 0;
 	std::cout << level << std::setw(std::max(zero, subject1->getWidth() - level.size())) << subject1->getLevel();

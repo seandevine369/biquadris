@@ -1,10 +1,10 @@
 #ifndef _BOARD_H_
 #define _BOARD_H_
 
-#include <map>
 #include <string>
 #include <vector>
 #include <iostream>
+#include <fstream>
 
 #include "cell.h"
 #include "block.h"
@@ -16,41 +16,60 @@ class Block;
 class Board : public Subject {
 	const int WIDTH;
 	const int HEIGHT;
+	const int OVERFLOW_ROWS;
 	bool isInitialized;
+	bool isRandom;
 	int level;
 	int score;
-	int overflowRows;
+	int highScore;
 	std::shared_ptr<Board> opp;
 	std::shared_ptr<Block> falling;
 	std::shared_ptr<Block> next;
 	std::vector<std::vector<std::shared_ptr<Cell>>> cells;
-	std::map<std::string, int> commands;
+	std::ifstream scriptStream; 
+	std::ifstream noRandomStream; 
 
 	void setCell(int x, int y, std::shared_ptr<Cell> c);
+	void replaceCell(int x, int y, std::shared_ptr<Cell> c);
 	void removeCellAt(int x, int y);
+	int capLevel(int n);
+	void checkClears();
+	void promptSpecialAction();
+	std::shared_ptr<Block> nextBlockL0();
+	std::shared_ptr<Block> nextBlockL1();
+	std::shared_ptr<Block> nextBlockL2();
 	std::shared_ptr<Block> nextBlock();
 
 	public:
-	Board(int width, int height, int level, int overflowRows);
+	Board(int width, int height, int overflowRows, int level, std::string scriptFile);
 	void init(std::shared_ptr<Board> b);
 
 	int getWidth();
 	int getHeight();
 	int getLevel();
 	int getScore();
+	int getHighScore();
 	int getOverflowRows();
 	std::shared_ptr<Block> getNext();
 	std::shared_ptr<Cell> cellAt(int x, int y);
-	
+
+	void setSeed(int seed);
+	int getRandom(int start, int end);
+
 	bool inRange(int x, int y);
 	bool isOpenCellAt(int x, int y);
 
-	void checkClears();
 	void left();
 	void right();
 	void down();
 	void drop();
-
+	void clockwise();
+	void counterclockwise();
+	void changeFalling(char type);
+	void levelup();
+	void leveldown();
+	void restart();
+	
 	friend void Block::addToBoard();
 	friend void Block::removeFromBoard();
 };
