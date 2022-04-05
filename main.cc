@@ -28,7 +28,7 @@
 
 using namespace std;
 
-bool executeCommand(std::string cmd, vector<string> args, std::shared_ptr<Board> currPlayer) {
+bool executeCommand(std::string cmd, vector<string> args, std::shared_ptr<Board> currPlayer, CommandDB &cmdDB) {
 	if (cmd == "left") {
 		currPlayer->left();
 	} else if (cmd == "right") {
@@ -54,14 +54,13 @@ bool executeCommand(std::string cmd, vector<string> args, std::shared_ptr<Board>
 	} else if (cmd == "sequence") {
 		if (args.size() == 0) throw InvalidCommand();
 
-		CommandDB cmdDB = CommandDB();
 		ifstream cmdStream(args[0]);
 		string curr = "";
 
 		while (cmdStream >> curr) {
 			Command newCmd = cmdDB.getCommand(curr);
 			for (int i = 0; i < newCmd.getMultiplier(); ++i) {
-					executeCommand(newCmd.getCommand(), newCmd.getArgs(), currPlayer);
+					executeCommand(newCmd.getCommand(), newCmd.getArgs(), currPlayer, cmdDB);
 			}
 		}
 	} else if (cmd == "I") {
@@ -120,16 +119,20 @@ int main(int argc, char *argv[]) {
 	player2->init(player1);
 
 	TextDisplay td = TextDisplay(player1, player2, 6, 36);
-	GraphicDisplay gd = GraphicDisplay(nullptr, nullptr);
+	GraphicDisplay gd = GraphicDisplay(player1, player2);
 
-	if (!noGraphic) {
-		gd = GraphicDisplay(player1, player2);
-		player1->attach(&gd);
-		player2->attach(&gd);
-	}
+
+	
 
 	player1->attach(&td);
 	player2->attach(&td);
+	player1->attach(&gd);
+	player2->attach(&gd);
+
+	if (noGraphic) {
+		player1->detach(&gd);
+		player2->detach(&gd);
+	}
 
 	player1->notifyObservers();
 
@@ -143,16 +146,24 @@ int main(int argc, char *argv[]) {
 	while (getline(cin, strCommand)) {
 		try {
 			Command cmd = cmdDB.getCommand(strCommand);
-			if (cmd.getCommand() == "restart") {
+			if (cmd.getCommand() == "macro") {
+				if (cmd.getArgs().size() < 2) throw InvalidCommand();
+				bool success = cmdDB.addMacro(cmd.getArgs()[0], cmd.getArgs()[1]);
+				if (!success) throw InvalidCommand();
+			} else if (cmd.getCommand() == "rename") {
+				if (cmd.getArgs().size() < 2) throw InvalidCommand();
+				bool success = cmdDB.rename(cmd.getArgs()[0], cmd.getArgs()[1]);
+				if (!success) throw InvalidCommand();
+			} else if (cmd.getCommand() == "restart") {
 				player1->restart();
 				player2->restart();
 				currPlayer = player1;
 				nextPlayer = player2;
 			} else if (cmd.getCommand() == "norandom" || cmd.getCommand() == "random") {
-				executeCommand(cmd.getCommand(), cmd.getArgs(), currPlayer);
+				executeCommand(cmd.getCommand(), cmd.getArgs(), currPlayer, cmdDB);
 			} else {
 				for (int i = 0; i < cmd.getMultiplier(); ++i) {
-					switchPlayers = executeCommand(cmd.getCommand(), cmd.getArgs(), currPlayer);
+					switchPlayers = executeCommand(cmd.getCommand(), cmd.getArgs(), currPlayer, cmdDB);
 				}
 			}
 			currPlayer->notifyObservers();

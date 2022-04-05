@@ -26,6 +26,8 @@ CommandDB::CommandDB() {
 	commands["S"] = "S";
 	commands["Z"] = "Z";
 	commands["T"] = "T";
+	commands["macro"] = "macro";
+	commands["rename"] = "rename";
 }
 
 std::string CommandDB::findValue(std::string key) {
@@ -39,7 +41,7 @@ std::string CommandDB::findValue(std::string key) {
 		}
 	}
 	if (matches == 1) {
-		return newestMatch;
+		return commands[newestMatch];
 	} else throw InvalidCommand();
 }
 
