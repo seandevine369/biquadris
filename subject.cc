@@ -2,6 +2,7 @@
 #include "observer.h"
 
 #include <vector>
+#include <memory>
 #include <algorithm>
 
 using namespace std;
@@ -12,12 +13,15 @@ void Subject::notifyObservers() {
   }
 }
 
-void Subject::attach(Observer *p) {
+void Subject::attach(std::shared_ptr<Observer> p) {
   obs.emplace_back(p);
 }
 
-void Subject::detach(Observer *p) {
-  obs.erase(find(obs.begin(), obs.end(), p));
+void Subject::detach(std::shared_ptr<Observer> p) {
+  auto eraseObs = find(obs.begin(), obs.end(), p);
+  if (eraseObs != obs.end()) {
+    obs.erase(find(obs.begin(), obs.end(), p));
+  }
 }
 
 Subject::~Subject() {}

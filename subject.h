@@ -2,15 +2,16 @@
 #define SUBJECT_H_
 
 #include <vector>
+#include <memory>
 
 class Observer;
 
 class Subject {
-	std::vector<Observer*> obs;
+	std::vector<std::shared_ptr<Observer>> obs;
 
 	public:
-	void attach(Observer *);
-	void detach(Observer *);
+	void attach(std::shared_ptr<Observer>);
+	void detach(std::shared_ptr<Observer>);
 	virtual ~Subject() = 0;
 	void notifyObservers();
 

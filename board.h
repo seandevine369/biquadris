@@ -25,7 +25,7 @@ class Board : public Subject {
 	int score;
 	int highScore;
 	int dryStreak;
-	std::shared_ptr<Board> opp;
+	Board *opp;
 	std::shared_ptr<Block> falling;
 	std::shared_ptr<Block> next;
 	std::vector<std::vector<std::shared_ptr<Cell>>> cells;
@@ -51,7 +51,7 @@ class Board : public Subject {
 
 	public:
 	Board(int width, int height, int overflowRows, int level, std::string scriptFile);
-	void init(std::shared_ptr<Board> b);
+	void init(Board *b);
 
 	int getWidth();
 	int getHeight();

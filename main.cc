@@ -28,7 +28,7 @@
 
 using namespace std;
 
-bool executeCommand(std::string cmd, vector<string> args, std::shared_ptr<Board> currPlayer, CommandDB &cmdDB) {
+bool executeCommand(string cmd, vector<string> args, Board *currPlayer, CommandDB &cmdDB) {
 	if (cmd == "left") {
 		currPlayer->left();
 	} else if (cmd == "right") {
@@ -109,37 +109,34 @@ int main(int argc, char *argv[]) {
 			++i;
 		}
 	}
-	std::shared_ptr<Board> player1 = make_shared<Board>(11, 18, 3, level, script1);
-	std::shared_ptr<Board> player2 = make_shared<Board>(11, 18, 3, level, script2);
+	Board player1 = Board(11, 18, 3, level, script1);
+	Board player2 = Board(11, 18, 3, level, script2);
 	if (isSeed) {
-		player1->setSeed(seed);
-		player2->setSeed(seed);
+		player1.setSeed(seed);
+		player2.setSeed(seed);
 	}
-	player1->init(player2);
-	player2->init(player1);
+	player1.init(&player2);
+	player2.init(&player1);
 
-	TextDisplay td = TextDisplay(player1, player2, 6, 36);
-	GraphicDisplay gd = GraphicDisplay(player1, player2);
+	auto td = make_shared<TextDisplay>(&player1, &player2, 6, 36);
+	auto gd = make_shared<GraphicDisplay>(&player1, &player2);
 
-
-	
-
-	player1->attach(&td);
-	player2->attach(&td);
-	player1->attach(&gd);
-	player2->attach(&gd);
+	player1.attach(td);
+	player2.attach(td);
+	player1.attach(gd);
+	player2.attach(gd);
 
 	if (noGraphic) {
-		player1->detach(&gd);
-		player2->detach(&gd);
+		player1.detach(gd);
+		player2.detach(gd);
 	}
 
-	player1->notifyObservers();
+	player1.notifyObservers();
 
 	CommandDB cmdDB = CommandDB();
 
-	std::shared_ptr<Board> currPlayer = player1;
-	std::shared_ptr<Board> nextPlayer = player2;
+	Board *currPlayer = &player1;
+	Board *nextPlayer = &player2;
 
 	string strCommand = "";
 	bool switchPlayers = false;
@@ -155,10 +152,10 @@ int main(int argc, char *argv[]) {
 				bool success = cmdDB.rename(cmd.getArgs()[0], cmd.getArgs()[1]);
 				if (!success) throw InvalidCommand();
 			} else if (cmd.getCommand() == "restart") {
-				player1->restart();
-				player2->restart();
-				currPlayer = player1;
-				nextPlayer = player2;
+				player1.restart();
+				player2.restart();
+				currPlayer = &player1;
+				nextPlayer = &player2;
 			} else if (cmd.getCommand() == "norandom" || cmd.getCommand() == "random") {
 				executeCommand(cmd.getCommand(), cmd.getArgs(), currPlayer, cmdDB);
 			} else {
@@ -169,19 +166,23 @@ int main(int argc, char *argv[]) {
 			currPlayer->notifyObservers();
 	
 			if (switchPlayers) {
-				swap(currPlayer, nextPlayer);
+				Board *temp = currPlayer;
+				currPlayer = nextPlayer;
+				nextPlayer = temp;
 			}
 		} catch (NoAddSpace) {
-			if (currPlayer == player1) {
-				std::cout << "GAME OVER: PLAYER 2 WINS!!!" << endl;
+			if (currPlayer == &player1) {
+				cout << "GAME OVER: PLAYER 2 WINS!!!" << endl;
 			} else {
-				std::cout << "GAME OVER: PLAYER 1 WINS!!!" << endl;
+				cout << "GAME OVER: PLAYER 1 WINS!!!" << endl;
 			}
 			break;
 		} catch (InvalidCommand) {
 		} catch (SwitchPlayer) {
 			currPlayer->notifyObservers();
-			swap(currPlayer, nextPlayer);
+			Board *temp = currPlayer;
+			currPlayer = nextPlayer;
+			nextPlayer = temp;
 		}
 	}
 }

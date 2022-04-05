@@ -32,7 +32,7 @@ Board::Board(int width, int height, int overflowRows, int level, std::string scr
 	}
 }
 
-void Board::init(std::shared_ptr<Board> b) {
+void Board::init(Board *b) {
 	level = capLevel(level);
 	opp = b;
 	falling = nextBlock();

@@ -7,13 +7,13 @@
 #include "observer.h"
 
 class TextDisplay : public Observer {
-	std::shared_ptr<Board> subject1;
-	std::shared_ptr<Board> subject2;
+	Board *subject1;
+	Board *subject2;
 	size_t boardGap;
 	size_t space;
 
 	public:
-	TextDisplay(std::shared_ptr<Board> subject1, std::shared_ptr<Board> subject2, size_t boardGap, size_t space);
+	TextDisplay(Board *subject1, Board *subject2, size_t boardGap, size_t space);
 	~TextDisplay();
 	void notify() override;
 	void printGap();

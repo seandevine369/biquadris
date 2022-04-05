@@ -13,16 +13,16 @@ const int HEIGHT = 10;
 const int XSHIFT = 1;
 const int YSHIFT = 5;
 
-GraphicDisplay::GraphicDisplay(std::shared_ptr<Board> subject1, std::shared_ptr<Board> subject2) 
+GraphicDisplay::GraphicDisplay(Board *subject1, Board *subject2) 
     : subject1{subject1}, subject2{subject2}, img{nullptr} {}
 
 GraphicDisplay::~GraphicDisplay() {
-    if (subject1) {
+    /*if (subject1) {
         subject1->detach(this);
     }
 	if (subject2) {
         subject2->detach(this);
-    }
+    }*/
 }
 
 void GraphicDisplay::printCharAt(char type, int x, int y) {
@@ -49,7 +49,7 @@ void GraphicDisplay::printCharAt(char type, int x, int y) {
     }
 }
 
-void GraphicDisplay::printGrid(std::shared_ptr<Board> subject, int xShift, int yShift) {
+void GraphicDisplay::printGrid(Board *subject, int xShift, int yShift) {
     for (int row = 0; row < subject->getHeight(); ++row) {
 		for (int col = 0; col < subject->getWidth(); ++col) {
             char type = subject->cellAtToString(col, row);

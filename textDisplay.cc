@@ -8,12 +8,12 @@
 #include "board.h"
 #include "observer.h"
 
-TextDisplay::TextDisplay(std::shared_ptr<Board> subject1, std::shared_ptr<Board> subject2, size_t boardGap, size_t space) : 
+TextDisplay::TextDisplay(Board *subject1, Board *subject2, size_t boardGap, size_t space) : 
 	subject1{subject1}, subject2{subject2}, boardGap{boardGap}, space{space} {}
 
 TextDisplay::~TextDisplay() {
-	subject1->detach(this);
-	subject2->detach(this);
+	//subject1->detach(this);
+	//subject2->detach(this);
 }
 
 void TextDisplay::printGap() {
@@ -37,7 +37,7 @@ void TextDisplay::printBorder() {
 }
 
 void TextDisplay::printSubjRow(int subjNum, int row) {
-	std::shared_ptr<Board> subject = subjNum == 1 ? subject1 : subject2;
+	Board *subject = subjNum == 1 ? subject1 : subject2;
 	if (row < -1) {
 		for (int i = 0; i < subject->getWidth(); ++i) {
 			std::cout << " ";
