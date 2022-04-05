@@ -38,11 +38,13 @@ class Board : public Subject {
 	int capLevel(int n);
 	void checkClears();
 	void promptSpecialAction();
+	std::shared_ptr<Block> nextBlockFromStream(std::ifstream &in);
 	std::shared_ptr<Block> nextBlockL0();
 	std::shared_ptr<Block> nextBlockL1();
 	std::shared_ptr<Block> nextBlockL2();
 	std::shared_ptr<Block> nextBlockL3();
 	std::shared_ptr<Block> nextBlockL4();
+	std::shared_ptr<Block> nextBlockNoRandom();
 	std::shared_ptr<Block> nextBlock();
 	bool inBlindRange(int x, int y);
 	void clearEffects();
@@ -79,6 +81,8 @@ class Board : public Subject {
 	void restart();
 	void makeBlind();
 	void makeHeavy();
+	void norandom(std::string fileName);
+	void random();
 	
 	friend void Block::addToBoard();
 	friend void Block::removeFromBoard();

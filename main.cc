@@ -9,6 +9,7 @@
 #include "board.h"
 #include "observer.h"
 #include "textDisplay.h"
+#include "graphicDisplay.h"
 #include "subject.h"
 #include "cell.h"
 #include "block.h"
@@ -46,9 +47,10 @@ bool executeCommand(std::string cmd, vector<string> args, std::shared_ptr<Board>
 	} else if (cmd == "leveldown") {
 		currPlayer->leveldown();
 	} else if (cmd == "norandom") {
-		//norandom
+		if (args.size() == 0) throw InvalidCommand();
+		currPlayer->norandom(args[0]);
 	} else if (cmd == "random") {
-		//random
+		currPlayer->random();
 	} else if (cmd == "sequence") {
 		if (args.size() == 0) throw InvalidCommand();
 
@@ -118,8 +120,13 @@ int main(int argc, char *argv[]) {
 	player2->init(player1);
 
 	TextDisplay td = TextDisplay(player1, player2, 6, 36);
+	GraphicDisplay gd = GraphicDisplay(nullptr, nullptr);
 
-	if (!noGraphic) {} //TODO
+	if (!noGraphic) {
+		gd = GraphicDisplay(player1, player2);
+		player1->attach(&gd);
+		player2->attach(&gd);
+	}
 
 	player1->attach(&td);
 	player2->attach(&td);

@@ -19,7 +19,7 @@
 #include "errors.h"
 
 Board::Board(int width, int height, int overflowRows, int level, std::string scriptFile) : 
-	WIDTH{width}, HEIGHT{height}, OVERFLOW_ROWS{overflowRows}, isInitialized{false}, isRandom{false}, isBlind{false},
+	WIDTH{width}, HEIGHT{height}, OVERFLOW_ROWS{overflowRows}, isInitialized{false}, isRandom{true}, isBlind{false},
 	isHeavy{false}, level{level}, score{0}, highScore{0}, dryStreak{0}, opp{nullptr}, falling{nullptr}, next{nullptr} {
 	scriptStream.open(scriptFile);
 
@@ -139,26 +139,21 @@ void Board::restart() {
 	next = nextBlock();
 }
 
-void Board::setSeed(int seed) {
-	if (seed < 0) {
-		throw NegativeSeed();
-	}
-	srand(seed);
+void Board::norandom(std::string fileName) {
+	isRandom = false;
+	noRandomStream.open(fileName);
 }
 
-int Board::getRandom(int start, int end) {
-	if (start > end) {
-		throw InvalidRange();
-	}
-	return rand() % (end - start + 1) + start;
+void Board::random() {
+	isRandom = true;
 }
 
-std::shared_ptr<Block> Board::nextBlockL0() {
+std::shared_ptr<Block> Board::nextBlockFromStream(std::ifstream &in) {
 	std::string s;
-	if (!(scriptStream >> s)) {
-		scriptStream.clear();
-		scriptStream.seekg(0);
-		scriptStream >> s;
+	if (!(in >> s)) {
+		in.clear();
+		in.seekg(0);
+		in >> s;
 	}
 
 	std::shared_ptr<Block> b = nullptr;
@@ -180,6 +175,29 @@ std::shared_ptr<Block> Board::nextBlockL0() {
 		throw InvalidGeneration();
 	}
 	return b;
+}
+
+void Board::setSeed(int seed) {
+	if (seed < 0) {
+		throw NegativeSeed();
+	}
+	srand(seed);
+}
+
+int Board::getRandom(int start, int end) {
+	if (start > end) {
+		throw InvalidRange();
+	}
+	return rand() % (end - start + 1) + start;
+}
+
+std::shared_ptr<Block> Board::nextBlockNoRandom() {
+	if (isRandom) throw InvalidCommand();
+	return nextBlockFromStream(noRandomStream);
+}
+
+std::shared_ptr<Block> Board::nextBlockL0() {
+	return nextBlockFromStream(scriptStream);
 }
 
 std::shared_ptr<Block> Board::nextBlockL1() {
@@ -229,24 +247,28 @@ std::shared_ptr<Block> Board::nextBlockL2() {
 }
 
 std::shared_ptr<Block> Board::nextBlockL3() {
-	int randomNum = getRandom(1, 9);
 	std::shared_ptr<Block> b = nullptr;
-	if (randomNum == 1) {
-		b = std::make_shared<IBlock>(*this);
-	} else if (randomNum == 2) {
-		b = std::make_shared<JBlock>(*this);
-	} else if (randomNum == 3) {
-		b = std::make_shared<LBlock>(*this);
-	} else if (randomNum == 4) {
-		b = std::make_shared<OBlock>(*this);
-	} else if (randomNum == 5) {
-		b = std::make_shared<TBlock>(*this);
-	} else if (randomNum == 6 || randomNum == 7) {
-		b = std::make_shared<SBlock>(*this);
-	} else if (randomNum == 8 || randomNum == 9) {
-		b = std::make_shared<ZBlock>(*this);
+	if (isRandom) {
+		int randomNum = getRandom(1, 9);
+		if (randomNum == 1) {
+			b = std::make_shared<IBlock>(*this);
+		} else if (randomNum == 2) {
+			b = std::make_shared<JBlock>(*this);
+		} else if (randomNum == 3) {
+			b = std::make_shared<LBlock>(*this);
+		} else if (randomNum == 4) {
+			b = std::make_shared<OBlock>(*this);
+		} else if (randomNum == 5) {
+			b = std::make_shared<TBlock>(*this);
+		} else if (randomNum == 6 || randomNum == 7) {
+			b = std::make_shared<SBlock>(*this);
+		} else if (randomNum == 8 || randomNum == 9) {
+			b = std::make_shared<ZBlock>(*this);
+		} else {
+			throw InvalidGeneration();
+		}
 	} else {
-		throw InvalidGeneration();
+		b = nextBlockNoRandom();
 	}
 	b->makeHeavy();
 	return b;
